@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>To-Do</title>
+<style>
+  :root{
+    --bg: #F3F1EC;
+    --panel: #FFFFFF;
+    --ink: #232220;
+    --dim: #8A857B;
+    --line: rgba(35,34,32,0.1);
+    --clay: #C1592F;
+    --clay-dim: rgba(193,89,47,0.1);
+    --sage: #5C7A5E;
+    --sage-dim: rgba(92,122,94,0.12);
+    --danger: #C13B3B;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    min-height:100vh;
+  }
+  .app{
+    max-width: 980px;
+    margin: 0 auto;
+    display:grid;
+    grid-template-columns: 230px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ===== Sidebar: lists ===== */
+  .sidebar{
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 28px 18px;
+    display:flex;
+    flex-direction:column;
+  }
+  .brand{
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin-bottom: 24px;
+    letter-spacing: -.01em;
+  }
+  .brand span{ color: var(--clay); }
+  .lists{
+    flex:1;
+    display:flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .list-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor:pointer;
+    font-size: .9rem;
+    color: var(--dim);
+    transition: background .15s ease, color .15s ease;
+  }
+  .list-item:hover{ background: var(--clay-dim); color: var(--ink); }
+  .list-item.active{
+    background: var(--clay-dim);
+    color: var(--clay);
+    font-weight: 700;
+  }
+  .list-item .count{
+    font-size: .72rem;
+    background: var(--line);
+    padding: 1px 8px;
+    border-radius: 100px;
+  }
+  .list-item.active .count{
+    background: var(--clay);
+    color: #fff;
+  }
+  .list-item .del-list{
+    display:none;
+    color: var(--danger);
+    font-size: .75rem;
+    margin-left: 6px;
+  }
+  .list-item:hover .del-list{ display:inline; }
+
+  .new-list{
+    display:flex;
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .new-list input{
+    flex:1;
+    font-size: .82rem;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    outline:none;
+    font-family:inherit;
+  }
+  .new-list input:focus{ border-color: var(--clay); }
+  .new-list button{
+    border:none;
+    background: var(--ink);
+    color: #fff;
+    width: 34px;
+    border-radius: 8px;
+    cursor:pointer;
+    font-size: 1rem;
+  }
+
+  /* ===== Main panel ===== */
+  .main{
+    padding: 32px 36px 60px;
+  }
+  .main-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom: 22px;
+  }
+  .main-head h1{
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+  .main-head .sub{
+    font-size: .82rem;
+    color: var(--dim);
+  }
+
+  /* add task bar */
+  .add-bar{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display:flex;
+    flex-wrap:wrap;
+    gap: 10px;
+    margin-bottom: 26px;
+    box-shadow: 0 8px 24px rgba(35,34,32,0.04);
+  }
+  .add-bar input[type="text"]{
+    flex: 1 1 220px;
+    font-family: inherit;
+    font-size: .95rem;
+    border: none;
+    outline:none;
+    padding: 8px 4px;
+  }
+  .add-bar input[type="date"],
+  .add-bar input[type="time"]{
+    font-family: inherit;
+    font-size: .82rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: var(--dim);
+    outline:none;
+  }
+  .add-bar input[type="date"]:focus,
+  .add-bar input[type="time"]:focus{ border-color: var(--clay); }
+  .add-bar button{
+    background: var(--clay);
+    color: #fff;
+    border:none;
+    font-weight: 700;
+    font-size: .85rem;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor:pointer;
+    transition: background .15s ease;
+  }
+  .add-bar button:hover{ background: #A8492A; }
+
+  /* filters */
+  .filters{
+    display:flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .filter-btn{
+    font-size: .78rem;
+    padding: 6px 14px;
+    border-radius: 100px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--dim);
+    cursor:pointer;
+  }
+  .filter-btn.active{
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+
+  /* task list */
+  .tasks{
+    display:flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .task{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display:flex;
+    align-items:flex-start;
+    gap: 12px;
+    animation: rise .2s ease;
+  }
+  @keyframes rise{ from{opacity:0; transform: translateY(-4px);} to{opacity:1; transform:translateY(0);} }
+
+  .checkbox{
+    width: 21px; height: 21px;
+    flex-shrink:0;
+    border-radius: 50%;
+    border: 1.5px solid var(--dim);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color: transparent;
+    font-size: .7rem;
+    margin-top: 1px;
+    transition: all .15s ease;
+  }
+  .checkbox:hover{ border-color: var(--sage); }
+  .task.done .checkbox{
+    background: var(--sage);
+    border-color: var(--sage);
+    color: #fff;
+  }
+
+  .task-body{ flex:1; min-width:0; }
+  .task-title{
+    font-size: .95rem;
+    font-weight: 600;
+    word-break: break-word;
+  }
+  .task.done .task-title{
+    text-decoration: line-through;
+    color: var(--dim);
+    font-weight: 500;
+  }
+  .task-meta{
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    margin-top: 5px;
+    font-size: .76rem;
+    color: var(--dim);
+  }
+  .task-meta.overdue{ color: var(--danger); font-weight:600; }
+  .task-meta .dot{ width:4px; height:4px; border-radius:50%; background: var(--line); }
+
+  .task-edit{
+    display:flex;
+    flex-wrap:wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .task-edit input[type="text"]{
+    flex: 1 1 160px;
+    font-family: inherit;
+    font-size: .88rem;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+  .task-edit input[type="date"], .task-edit input[type="time"]{
+    font-family: inherit;
+    font-size: .8rem;
+    padding: 7px 8px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+  .task-edit button{
+    font-size: .78rem;
+    padding: 7px 14px;
+    border-radius: 7px;
+    border: none;
+    cursor:pointer;
+    font-weight: 700;
+  }
+  .task-edit .save-btn{ background: var(--sage); color:#fff; }
+  .task-edit .cancel-btn{ background: var(--line); color: var(--ink); }
+
+  .task-actions{
+    display:flex;
+    gap: 6px;
+    flex-shrink:0;
+  }
+  .icon-btn{
+    background:none;
+    border:none;
+    cursor:pointer;
+    font-size: .85rem;
+    color: var(--dim);
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: color .15s ease, background .15s ease;
+  }
+  .icon-btn:hover{ background: var(--line); color: var(--ink); }
+  .icon-btn.danger:hover{ color: var(--danger); }
+
+  .empty-state{
+    text-align:center;
+    padding: 60px 0;
+    color: var(--dim);
+  }
+  .empty-state .big{ font-size: 2rem; margin-bottom: 8px; }
+
+  .hidden{ display:none !important; }
+
+  @media (max-width: 720px){
+    .app{ grid-template-columns: 1fr; }
+    .sidebar{
+      flex-direction:row;
+      align-items:center;
+      overflow-x:auto;
+      border-right:none;
+      border-bottom: 1px solid var(--line);
+      padding: 16px;
+      gap: 14px;
+    }
+    .brand{ margin-bottom:0; }
+    .lists{ flex-direction:row; flex:none; }
+    .new-list{ margin-top:0; }
+    .main{ padding: 24px 18px 50px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">Do<span>It</span></div>
+    <div class="lists" id="listsWrap"></div>
+    <div class="new-list">
+      <input type="text" id="newListInput" placeholder="New list…" maxlength="24">
+      <button id="addListBtn">+</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="main-head">
+      <div>
+        <h1 id="currentListName">Inbox</h1>
+        <p class="sub" id="taskCountSub">0 tasks</p>
+      </div>
+    </div>
+
+    <div class="add-bar">
+      <input type="text" id="taskInput" placeholder="Add a task…" maxlength="120">
+      <input type="date" id="taskDate">
+      <input type="time" id="taskTime">
+      <button id="addTaskBtn">Add</button>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="active">Active</button>
+      <button class="filter-btn" data-filter="done">Completed</button>
+    </div>
+
+    <div class="tasks" id="tasksWrap"></div>
+
+    <div class="empty-state hidden" id="emptyState">
+      <div class="big">✓</div>
+      <p>Nothing here. Add a task above to get started.</p>
+    </div>
+  </main>
+
+</div>
+
+<script>
+  const STORAGE_KEY = 'doit-app-data-v1';
+
+  let state = loadState();
+  let currentFilter = 'all';
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) return JSON.parse(raw);
+    }catch(e){ /* fall through to default */ }
+    return {
+      lists: [
+        { id: 'inbox', name: 'Inbox' },
+        { id: 'work', name: 'Work' },
+        { id: 'personal', name: 'Personal' }
+      ],
+      currentListId: 'inbox',
+      tasks: []
+    };
+  }
+
+  function saveState(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){ console.warn('Could not save:', e); }
+  }
+
+  function uid(){ return Math.random().toString(36).slice(2, 10); }
+
+  // ===== Elements =====
+  const listsWrap = document.getElementById('listsWrap');
+  const newListInput = document.getElementById('newListInput');
+  const addListBtn = document.getElementById('addListBtn');
+  const currentListName = document.getElementById('currentListName');
+  const taskCountSub = document.getElementById('taskCountSub');
+  const taskInput = document.getElementById('taskInput');
+  const taskDate = document.getElementById('taskDate');
+  const taskTime = document.getElementById('taskTime');
+  const addTaskBtn = document.getElementById('addTaskBtn');
+  const tasksWrap = document.getElementById('tasksWrap');
+  const emptyState = document.getElementById('emptyState');
+  const filterBtns = document.querySelectorAll('.filter-btn');
+
+  // ===== Lists rendering =====
+  function renderLists(){
+    listsWrap.innerHTML = '';
+    state.lists.forEach(list => {
+      const count = state.tasks.filter(t => t.listId === list.id && !t.done).length;
+      const item = document.createElement('div');
+      item.className = 'list-item' + (list.id === state.currentListId ? ' active' : '');
+      item.innerHTML = `
+        <span>${escapeHtml(list.name)}</span>
+        <span>
+          <span class="count">${count}</span>
+          <span class="del-list" title="Delete list">✕</span>
+        </span>
+      `;
+      item.addEventListener('click', (e) => {
+        if(e.target.classList.contains('del-list')){
+          deleteList(list.id);
+          return;
+        }
+        state.currentListId = list.id;
+        saveState();
+        renderAll();
+      });
+      listsWrap.appendChild(item);
+    });
+  }
+
+  function deleteList(listId){
+    if(state.lists.length <= 1) return alert("You need at least one list.");
+    if(!confirm('Delete this list and all its tasks?')) return;
+    state.lists = state.lists.filter(l => l.id !== listId);
+    state.tasks = state.tasks.filter(t => t.listId !== listId);
+    if(state.currentListId === listId){
+      state.currentListId = state.lists[0].id;
+    }
+    saveState();
+    renderAll();
+  }
+
+  addListBtn.addEventListener('click', addList);
+  newListInput.addEventListener('keydown', e => { if(e.key === 'Enter') addList(); });
+  function addList(){
+    const name = newListInput.value.trim();
+    if(!name) return;
+    const id = uid();
+    state.lists.push({ id, name });
+    state.currentListId = id;
+    newListInput.value = '';
+    saveState();
+    renderAll();
+  }
+
+  // ===== Tasks =====
+  addTaskBtn.addEventListener('click', addTask);
+  taskInput.addEventListener('keydown', e => { if(e.key === 'Enter') addTask(); });
+
+  function addTask(){
+    const text = taskInput.value.trim();
+    if(!text) return;
+    state.tasks.push({
+      id: uid(),
+      listId: state.currentListId,
+      text,
+      done: false,
+      date: taskDate.value || '',
+      time: taskTime.value || '',
+      editing: false
+    });
+    taskInput.value = '';
+    taskDate.value = '';
+    taskTime.value = '';
+    saveState();
+    renderAll();
+    taskInput.focus();
+  }
+
+  function toggleDone(id){
+    const t = state.tasks.find(t => t.id === id);
+    if(t){ t.done = !t.done; saveState(); renderAll(); }
+  }
+
+  function deleteTask(id){
+    state.tasks = state.tasks.filter(t => t.id !== id);
+    saveState();
+    renderAll();
+  }
+
+  function startEdit(id){
+    state.tasks.forEach(t => t.editing = (t.id === id));
+    renderAll();
+  }
+
+  function cancelEdit(id){
+    const t = state.tasks.find(t => t.id === id);
+    if(t) t.editing = false;
+    renderAll();
+  }
+
+  function saveEdit(id, newText, newDate, newTime){
+    const t = state.tasks.find(t => t.id === id);
+    if(!t) return;
+    if(newText.trim()) t.text = newText.trim();
+    t.date = newDate || '';
+    t.time = newTime || '';
+    t.editing = false;
+    saveState();
+    renderAll();
+  }
+
+  function isOverdue(t){
+    if(!t.date || t.done) return false;
+    const due = new Date(t.date + 'T' + (t.time || '23:59'));
+    return due.getTime() < Date.now();
+  }
+
+  function formatDue(t){
+    if(!t.date) return '';
+    const d = new Date(t.date + 'T' + (t.time || '00:00'));
+    const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const timeStr = t.time
+      ? d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+      : '';
+    return timeStr ? `${dateStr} · ${timeStr}` : dateStr;
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      renderTasks();
+    });
+  });
+
+  function renderTasks(){
+    const listTasks = state.tasks.filter(t => t.listId === state.currentListId);
+    let visible = listTasks;
+    if(currentFilter === 'active') visible = listTasks.filter(t => !t.done);
+    if(currentFilter === 'done') visible = listTasks.filter(t => t.done);
+
+    // sort: incomplete first, then by date/time, completed at bottom
+    visible = visible.slice().sort((a, b) => {
+      if(a.done !== b.done) return a.done ? 1 : -1;
+      const ad = a.date ? new Date(a.date + 'T' + (a.time || '00:00')).getTime() : Infinity;
+      const bd = b.date ? new Date(b.date + 'T' + (b.time || '00:00')).getTime() : Infinity;
+      return ad - bd;
+    });
+
+    tasksWrap.innerHTML = '';
+    emptyState.classList.toggle('hidden', visible.length > 0);
+
+    visible.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'task' + (t.done ? ' done' : '');
+
+      if(t.editing){
+        el.innerHTML = `
+          <div class="checkbox"></div>
+          <div class="task-body">
+            <div class="task-edit">
+              <input type="text" class="edit-text" value="${escapeHtml(t.text)}">
+              <input type="date" class="edit-date" value="${t.date}">
+              <input type="time" class="edit-time" value="${t.time}">
+              <button class="save-btn">Save</button>
+              <button class="cancel-btn">Cancel</button>
+            </div>
+          </div>
+        `;
+        el.querySelector('.save-btn').addEventListener('click', () => {
+          saveEdit(
+            t.id,
+            el.querySelector('.edit-text').value,
+            el.querySelector('.edit-date').value,
+            el.querySelector('.edit-time').value
+          );
+        });
+        el.querySelector('.cancel-btn').addEventListener('click', () => cancelEdit(t.id));
+      } else {
+        const overdue = isOverdue(t);
+        const due = formatDue(t);
+        el.innerHTML = `
+          <div class="checkbox">${t.done ? '✓' : ''}</div>
+          <div class="task-body">
+            <div class="task-title">${escapeHtml(t.text)}</div>
+            ${due ? `<div class="task-meta ${overdue ? 'overdue' : ''}">${overdue ? '⚠ Overdue · ' : '🕐 '}${due}</div>` : ''}
+          </div>
+          <div class="task-actions">
+            <button class="icon-btn edit-btn" title="Edit">✎</button>
+            <button class="icon-btn danger del-btn" title="Delete">🗑</button>
+          </div>
+        `;
+        el.querySelector('.checkbox').addEventListener('click', () => toggleDone(t.id));
+        el.querySelector('.edit-btn').addEventListener('click', () => startEdit(t.id));
+        el.querySelector('.del-btn').addEventListener('click', () => deleteTask(t.id));
+      }
+
+      tasksWrap.appendChild(el);
+    });
+
+    const total = listTasks.length;
+    const doneCount = listTasks.filter(t => t.done).length;
+    taskCountSub.textContent = `${doneCount} of ${total} completed`;
+  }
+
+  function renderAll(){
+    renderLists();
+    const list = state.lists.find(l => l.id === state.currentListId) || state.lists[0];
+    currentListName.textContent = list ? list.name : 'Inbox';
+    renderTasks();
+  }
+
+  renderAll();
+</script>
+
+</body>
+</html>
